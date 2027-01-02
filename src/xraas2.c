@@ -87,6 +87,7 @@
 
 #define	EXEC_INTVAL			0.5		/* seconds */
 #define	HDG_ALIGN_THRESH		20		/* degrees */
+#define	STARTUP_TOAST_DELAY		10		/* seconds */
 
 #define	SPEED_THRESH			20.5		/* m/s, 40 knots */
 #define	HIGH_SPEED_THRESH		30.9		/* m/s, 60 knots */
@@ -98,7 +99,7 @@
 #define	RADALT_FLARE_THRESH		100		/* feet */
 #define	RADALT_DEPART_THRESH		100		/* feet */
 #define	STARTUP_DELAY			3		/* seconds */
-#define	STARTUP_MSG_TIMEOUT		4		/* seconds */
+#define	STARTUP_MSG_TIMEOUT		10		/* seconds */
 #define	ARPT_RELOAD_INTVAL		10		/* seconds */
 #define	ACCEL_STOP_SPD_THRESH		2.6		/* m/s, 5 knots */
 #define	STOP_INIT_DELAY			300		/* meters */
@@ -295,6 +296,8 @@ static bool_t plugin_conflict = B_FALSE;
 
 bool_t xraas_inited = B_FALSE;
 bool_t xraas_suppress_startup_toast = B_FALSE;
+static bool_t startup_toast_pending = B_FALSE;
+static double startup_toast_ready_at = 0.0;
 static xraas_state_t state;
 const xraas_state_t *xraas_state = &state;
 
@@ -2064,7 +2067,7 @@ guess_TATL_from_airport(int *TA, int *TL, bool_t *field_changed)
 		if (arpt_ref != 0) {
 			XPLMGetNavAidInfo(arpt_ref, NULL, &outLat, &outLon,
 			    NULL, NULL, NULL, outID, NULL, NULL);
-				dbg_log(altimeter, 1, "XPLMGetNavAidInfo() = %s / Lat %d  Lon %d", outID, outLat,  outLon);
+				dbg_log(altimeter, 1, "XPLMGetNavAidInfo() = %s / Lat %f  Lon %f", outID, outLat,  outLon);
 			arpt_ecef = geo2ecef_ft(GEO_POS3(outLat, outLon, 0),
 			    &wgs84);
 			pos_ecef = geo2ecef_ft(GEO_POS3(adc->lat, adc->lon, 0),
@@ -2273,6 +2276,14 @@ raas_exec(void)
 {
 	dbg_log(pwr_state, 3, "raas_exec");
 
+	if (startup_toast_pending &&
+	    XPLMGetElapsedTime() >= startup_toast_ready_at) {
+		startup_toast_pending = B_FALSE;
+		log_init_msg(B_TRUE, STARTUP_MSG_TIMEOUT, NULL, NULL,
+		    "X-RAAS (%s): Runway Awareness OK; %s.", XRAAS2_VERSION,
+		    state.config.use_imperial ? "Feet" : "Meters");
+	}
+
 	if (dr_getf(&sim_time_dr) < state.inited_time + STARTUP_DELAY) {
 		dbg_log(pwr_state, 1, "init delay");
 		return;
@@ -2419,10 +2430,10 @@ static void
 startup_complete(void)
 {
 #ifndef	XRAAS_IS_EMBEDDED
-	log_init_msg(state.config.startup_notify && !xraas_suppress_startup_toast,
-	    STARTUP_MSG_TIMEOUT, NULL, NULL,
-	    "X-RAAS (%s): Runway Awareness OK; %s.", XRAAS2_VERSION,
-	    state.config.use_imperial ? "Feet" : "Meters");
+	startup_toast_pending =
+	    state.config.startup_notify && !xraas_suppress_startup_toast;
+	startup_toast_ready_at =
+	    XPLMGetElapsedTime() + STARTUP_TOAST_DELAY;
 #endif	/* !XRAAS_IS_EMBEDDED */
 }
 
@@ -2620,14 +2631,13 @@ no_acf_found:
 	    "xraas/state/input_faulted");
 
 	xraas_inited = B_TRUE;
-	startup_complete();
-
 	/*
 	 * Memorize when we inited so we can delay actually starting to
 	 * issue advisories until some time has passed (in case the sim
 	 * is still loading scenery, or is paused).
 	 */
 	state.inited_time = dr_getf(&sim_time_dr);
+	startup_complete();
 
 	return;
 
@@ -2642,6 +2652,8 @@ errout:
 void
 xraas_fini(void)
 {
+	startup_toast_pending = B_FALSE;
+
 	if (!xraas_inited)
 		return;
 

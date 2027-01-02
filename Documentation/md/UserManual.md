@@ -599,6 +599,7 @@ The X-RAAS project would like to thank the following people for their valuable h
 - Steven L. Goldberg (`@slgoldberg`) -- X-Plane 12 Panel Graphics migration (`ImgWindow v2` / `ImGee` / `DynaXPLM`), redesigned Configuration & Toast UI, live audio previews, Reset Preview cards, dual-target Markdown/PDF in-sim manuals, and unified CMake + 3-OS CI
 
 ### 8.3 Versions history
+- 2.9 Panel Graphics migration and redesign of the UI 
 - 2.8 Fix xp crashes at exit on linux platform
 - 2.7 Fix EASM (Excessive Approach Speed Monitor) calculation when override datarefs are used, update ND_overlays.cfg file, adding : FF B777 V2
 - 2.6 Revamped config window, update ND_overlays.cfg file, adding : FF B757, Toliss A339

@@ -8,3 +8,6 @@ lin_x64/
 build/
 output/
 build_xpl_ob.sh
+build-mac
+build-win
+build-lin

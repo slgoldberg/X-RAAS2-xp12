@@ -87,7 +87,7 @@
 #endif /* !IBM */
 
 #define COPYRIGHT_TITLE XRAAS_MENU_NAME " " XRAAS2_VERSION
-#define COPYRIGHT1      "© 2017-" COPYRIGHT_YEAR " S.Kiselkov, O.Butler. All rights reserved."
+#define COPYRIGHT1      "© 2017-" COPYRIGHT_YEAR " S.Kiselkov, O.Butler, S.Goldberg. All rights reserved."
 #define COPYRIGHT2                                     \
     "X-RAAS is open-source software. See COPYING for " \
     "more information."

@@ -1,17 +1,17 @@
 #!/bin/bash
 
-XPLANE_PLUGIN_DIR="$HOME/X-Plane 12/Resources/plugins/X-RAAS2/64"
+XPLANE_PLUGIN_DIR="$HOME/X-Plane 12/Resources/plugins/X-RAAS2"
 
 case "$(uname)" in
 Linux)
-    echo "copying 64/lin.xpl to ${XPLANE_PLUGIN_DIR}"
-	cp -v 64/lin.xpl "${XPLANE_PLUGIN_DIR}"
-    echo "copying 64/win.xpl to ${XPLANE_PLUGIN_DIR}"
-	cp -v 64/win.xpl "${XPLANE_PLUGIN_DIR}"
+    echo "copying lin_x64/X-RAAS2.xpl to ${XPLANE_PLUGIN_DIR}"
+	cp -r -v lin_x64 "${XPLANE_PLUGIN_DIR}"
+    echo "copying win_x64/X-RAAS2.xpl to ${XPLANE_PLUGIN_DIR}"
+	cp -r -v win_x64 "${XPLANE_PLUGIN_DIR}"
 	;;
 Darwin)
-    echo "copying 64/mac.xpl to ${XPLANE_PLUGIN_DIR}"
-	cp -v 64/mac.xpl "${XPLANE_PLUGIN_DIR}"
+    echo "copying mac_x64/X-RAAS2.xpl to ${XPLANE_PLUGIN_DIR}"
+	cp -r -v mac_x64 "${XPLANE_PLUGIN_DIR}"
     echo "removing quarantine"
     xattr -dr com.apple.quarantine "${XPLANE_PLUGIN_DIR}"
 	;;
