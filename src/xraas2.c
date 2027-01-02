@@ -87,7 +87,8 @@
 
 #define	EXEC_INTVAL			0.5		/* seconds */
 #define	HDG_ALIGN_THRESH		20		/* degrees */
-#define	STARTUP_TOAST_DELAY		10		/* seconds */
+#define	STARTUP_TOAST_MIN_CYCLE		60		/* rendered frames past cold splash screen */
+#define	STARTUP_TOAST_SETTLE_CYCLES	15		/* rendered frames after aircraft/airport load */
 
 #define	SPEED_THRESH			20.5		/* m/s, 40 knots */
 #define	HIGH_SPEED_THRESH		30.9		/* m/s, 60 knots */
@@ -296,8 +297,10 @@ static bool_t plugin_conflict = B_FALSE;
 
 bool_t xraas_inited = B_FALSE;
 bool_t xraas_suppress_startup_toast = B_FALSE;
+#ifndef	XRAAS_IS_EMBEDDED
 static bool_t startup_toast_pending = B_FALSE;
-static double startup_toast_ready_at = 0.0;
+static int startup_toast_ready_cycle = 0;
+#endif	/* !XRAAS_IS_EMBEDDED */
 static xraas_state_t state;
 const xraas_state_t *xraas_state = &state;
 
@@ -2276,13 +2279,15 @@ raas_exec(void)
 {
 	dbg_log(pwr_state, 3, "raas_exec");
 
+#ifndef	XRAAS_IS_EMBEDDED
 	if (startup_toast_pending &&
-	    XPLMGetElapsedTime() >= startup_toast_ready_at) {
+	    XPLMGetCycleNumber() >= startup_toast_ready_cycle) {
 		startup_toast_pending = B_FALSE;
 		log_init_msg(B_TRUE, STARTUP_MSG_TIMEOUT, NULL, NULL,
 		    "X-RAAS (%s): Runway Awareness OK; %s.", XRAAS2_VERSION,
 		    state.config.use_imperial ? "Feet" : "Meters");
 	}
+#endif	/* !XRAAS_IS_EMBEDDED */
 
 	if (dr_getf(&sim_time_dr) < state.inited_time + STARTUP_DELAY) {
 		dbg_log(pwr_state, 1, "init delay");
@@ -2430,10 +2435,22 @@ static void
 startup_complete(void)
 {
 #ifndef	XRAAS_IS_EMBEDDED
-	startup_toast_pending =
-	    state.config.startup_notify && !xraas_suppress_startup_toast;
-	startup_toast_ready_at =
-	    XPLMGetElapsedTime() + STARTUP_TOAST_DELAY;
+	if (state.config.startup_notify && !xraas_suppress_startup_toast) {
+		int cur_cycle = XPLMGetCycleNumber();
+		int settle_cycle = cur_cycle + STARTUP_TOAST_SETTLE_CYCLES;
+		startup_toast_pending = B_TRUE;
+		startup_toast_ready_cycle =
+		    (settle_cycle > STARTUP_TOAST_MIN_CYCLE) ?
+		    settle_cycle : STARTUP_TOAST_MIN_CYCLE;
+	} else {
+		startup_toast_pending = B_FALSE;
+		if (!xraas_suppress_startup_toast) {
+			log_init_msg(B_FALSE, STARTUP_MSG_TIMEOUT, NULL, NULL,
+			    "X-RAAS (%s): Runway Awareness OK; %s.",
+			    XRAAS2_VERSION,
+			    state.config.use_imperial ? "Feet" : "Meters");
+		}
+	}
 #endif	/* !XRAAS_IS_EMBEDDED */
 }
 
@@ -2652,7 +2669,9 @@ errout:
 void
 xraas_fini(void)
 {
+#ifndef	XRAAS_IS_EMBEDDED
 	startup_toast_pending = B_FALSE;
+#endif	/* !XRAAS_IS_EMBEDDED */
 
 	if (!xraas_inited)
 		return;
